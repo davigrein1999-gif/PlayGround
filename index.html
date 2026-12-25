@@ -5,8 +5,10 @@
 const c=document.getElementById('c'),x=c.getContext('2d'),map=document.getElementById('map'),m=map.getContext('2d');let W,H,DPR;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*DPR;c.height=H*DPR;c.style.width=W+'px';c.style.height=H+'px';x.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
 const keys={};addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});addEventListener('keyup',e=>keys[e.key]=false);
-document.querySelectorAll('[data-key]').forEach(el=>{const k=el.dataset.key;const press=e=>{e.preventDefault();keys[k]=true};const release=e=>{e.preventDefault();keys[k]=false};el.addEventListener('pointerdown',press,{passive:false});el.addEventListener('pointerup',release,{passive:false});el.addEventListener('pointercancel',release,{passive:false});el.addEventListener('pointerleave',release,{passive:false})});
-document.addEventListener('pointerup',()=>{for(const k of ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'])keys[k]=false});
+document.querySelectorAll('[data-key]').forEach(el=>{el.style.pointerEvents='none'});
+const pad=document.getElementById('pad');function clearPad(){for(const k of ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'])keys[k]=false;pad.classList.remove('active');}
+function updatePad(e){const r=pad.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2;const dx=e.clientX-cx,dy=e.clientY-cy;clearPad();if(Math.abs(dx)>18)keys[dx>0?'ArrowRight':'ArrowLeft']=true;if(Math.abs(dy)>18)keys[dy>0?'ArrowDown':'ArrowUp']=true;pad.classList.add('active')}
+pad.addEventListener('pointerdown',e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);updatePad(e)},{passive:false});pad.addEventListener('pointermove',e=>{if(pad.hasPointerCapture(e.pointerId))updatePad(e)},{passive:false});pad.addEventListener('pointerup',clearPad);pad.addEventListener('pointercancel',clearPad);
 const player={x:0,y:0,a:0,v:0,cash:250,stars:1};let started=false,worldTime=0,shake=0,coins=[],missionComplete=false,missionTime=75,missionStarted=false,traffic=[];for(let i=0;i<18;i++)coins.push({x:(i%6-.5)*700,y:(Math.floor(i/6)-.5)*700,taken:false});
 for(let i=0;i<10;i++)traffic.push({x:(i%5-2)*600,y:(Math.floor(i/5)-1)*1200,a:i%2?Math.PI:0,v:35+i*5,phase:i*.8});
 const goal={x:1050,y:-900};
