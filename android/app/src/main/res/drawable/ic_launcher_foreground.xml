@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- soft sunset disc behind the monogram -->
+    <path
+        android:fillColor="#33FFD166"
+        android:pathData="M54,22a32,32 0 1,1 0,64a32,32 0 1,1 0,-64z" />
+    <!-- VI monogram, with a darker baseline for depth -->
+    <path
+        android:fillColor="#551A0614"
+        android:pathData="M28,37 L38,37 L48,65 L58,37 L68,37 L54,81 L42,81 Z M72,37 L80,37 L80,81 L72,81 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M28,34 L38,34 L48,62 L58,34 L68,34 L54,78 L42,78 Z" />
+    <path
+        android:fillColor="#FFFFD166"
+        android:pathData="M72,34 L80,34 L80,78 L72,78 Z" />
+    <!-- neon underline -->
+    <path
+        android:fillColor="#FF5FF5E3"
+        android:pathData="M36,82 L72,82 L72,85 L36,85 Z" />
+</vector>
