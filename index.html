@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#090616">
+  <title>GTA VI: Afterglow — Vice City Open World</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23140a2e'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-weight='900' font-size='30' text-anchor='middle' fill='%23ff4fa3'%3EVI%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <canvas id="game" aria-label="GTA VI Afterglow game view"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+
+  <!-- START SCREEN -->
+  <section id="start-screen" class="screen">
+    <div class="start-shade"></div>
+    <div class="start-top">
+      <div class="brand-chip"><span class="dot"></span> LEONIDA <i>/</i> VICE CITY</div>
+      <div class="edition-chip">OPEN WORLD · FAN-MADE</div>
+    </div>
+    <div class="start-content">
+      <div class="eyebrow">ROCKSTAR-INSPIRED ORIGINAL SANDBOX</div>
+      <h1 class="logo" aria-label="GTA VI Afterglow">
+        <span class="logo-gta">GTA</span><span class="logo-vi">VI</span>
+      </h1>
+      <div class="logo-sub"><span>AFTERGLOW</span></div>
+      <p class="tagline">The city never sleeps. <em>Neither do your crimes.</em></p>
+      <p class="lede">Sunset Boulevard. Stolen supercars. A wanted level that won't quit.<br>Run Vice City solo or tear through five story jobs.</p>
+      <div class="start-actions">
+        <button id="btn-start" class="btn btn-primary" type="button">
+          <span>START GAME</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+        </button>
+        <button id="btn-new" class="btn btn-ghost" type="button">NEW GAME</button>
+      </div>
+      <div class="feature-row">
+        <div class="feature"><b>5</b><span>Story Jobs</span></div>
+        <div class="feature"><b>24h</b><span>Day / Night</span></div>
+        <div class="feature"><b>3</b><span>Radio Stations</span></div>
+        <div class="feature"><b>∞</b><span>Free Roam</span></div>
+      </div>
+    </div>
+    <div class="start-bottom">
+      <div class="control-mini">
+        <span><kbd>WASD</kbd> Move / Drive</span>
+        <span><kbd>Mouse</kbd> Aim</span>
+        <span><kbd>Click</kbd> Shoot</span>
+        <span><kbd>F</kbd> Enter / Exit</span>
+        <span><kbd>E</kbd> Interact</span>
+        <span><kbd>P</kbd> Phone</span>
+      </div>
+      <div class="start-note">Best with headphones · Mouse + keyboard or touch</div>
+    </div>
+  </section>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hidden" aria-live="off">
+    <button id="btn-pause-hud" class="pause-hud glass" type="button" aria-label="Pause game" title="Pause (Esc)">❚❚</button>
+
+    <div class="location-chip glass">
+      <div class="loc-kicker">VICE CITY <span id="time-day">MON · 18:20</span></div>
+      <div class="loc-name" id="district-name">Vice Beach</div>
+    </div>
+
+    <div class="status-cluster">
+      <div class="wanted" id="wanted-stars" aria-label="Wanted level"></div>
+      <div class="cash-row">
+        <span class="cash-sign">$</span><span id="cash-value">0</span>
+      </div>
+      <div class="radio-chip glass hidden" id="radio-chip">
+        <span class="eq"><i></i><i></i><i></i><i></i></span>
+        <span id="radio-name">VICE FM 98.6</span>
+        <kbd>Q</kbd>
+      </div>
+    </div>
+
+    <div class="objective-card glass hidden" id="objective-card">
+      <div class="obj-accent"></div>
+      <div class="obj-body">
+        <div class="obj-kicker"><span id="obj-kicker">STORY JOB</span><span id="obj-dist">0 m</span></div>
+        <div class="obj-title" id="obj-title">Sunset Run</div>
+        <div class="obj-text" id="obj-text">Find the courier van on the beach</div>
+        <div class="obj-progress hidden" id="obj-progress"><i id="obj-progress-fill"></i></div>
+      </div>
+    </div>
+
+    <div class="minimap-wrap">
+      <canvas id="minimap" width="344" height="344" aria-label="Minimap"></canvas>
+      <div class="minimap-ring"></div>
+      <div class="minimap-n">N</div>
+      <div class="vitals">
+        <div class="vital health"><i id="health-fill"></i><span class="vital-ico">✚</span></div>
+        <div class="vital armor"><i id="armor-fill"></i><span class="vital-ico">◆</span></div>
+      </div>
+    </div>
+
+    <div class="weapon-card glass" id="weapon-card">
+      <div class="weapon-slots" id="weapon-slots">
+        <button type="button" data-slot="0" class="slot active">1</button>
+        <button type="button" data-slot="1" class="slot">2</button>
+        <button type="button" data-slot="2" class="slot">3</button>
+      </div>
+      <div class="weapon-info">
+        <div class="weapon-name" id="weapon-name">PISTOL</div>
+        <div class="weapon-ammo"><span id="ammo-mag">12</span><i>/</i><span id="ammo-reserve">∞</span></div>
+      </div>
+      <div class="weapon-icon" id="weapon-icon">
+        <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M4 11h40l8 4v8H30l-3 13H15l3-13H4z"/><path d="M41 23h7v4h-7z" opacity=".4"/></svg>
+      </div>
+    </div>
+
+    <div class="prompt glass hidden" id="prompt"><kbd id="prompt-key">F</kbd><span id="prompt-text">Enter vehicle</span></div>
+    <div class="dialog glass hidden" id="dialog">
+      <div class="dialog-avatar" id="dialog-avatar">L</div>
+      <div class="dialog-body">
+        <div class="dialog-speaker" id="dialog-speaker">LOLA CRUZ</div>
+        <div class="dialog-text" id="dialog-text"></div>
+      </div>
+    </div>
+    <div class="toasts" id="toasts"></div>
+
+    <!-- TOUCH CONTROLS -->
+    <div class="touch-layer" id="touch-layer">
+      <div class="stick" id="stick-move"><div class="stick-knob"></div></div>
+      <div class="stick aim-stick" id="stick-aim"><div class="stick-knob"></div></div>
+      <div class="touch-actions">
+        <button type="button" class="tbtn" id="tbtn-use"><b>E</b><span>USE</span></button>
+        <button type="button" class="tbtn" id="tbtn-car"><b>F</b><span>CAR</span></button>
+        <button type="button" class="tbtn" id="tbtn-reload"><b>R</b><span>RELOAD</span></button>
+        <button type="button" class="tbtn" id="tbtn-phone"><b>P</b><span>PHONE</span></button>
+        <button type="button" class="tbtn accent" id="tbtn-radio"><b>Q</b><span>RADIO</span></button>
+      </div>
+    </div>
+    <div class="rotate-hint">Rotate to landscape for the full Vice City view</div>
+  </div>
+
+  <!-- PHONE -->
+  <div id="phone-overlay" class="overlay hidden">
+    <div class="phone-shell" role="dialog" aria-label="Vice Phone">
+      <div class="phone-notch"></div>
+      <div class="phone-status"><span id="phone-time">18:20</span><span class="phone-signal">●●● VICE 5G</span><span>84%</span></div>
+      <div class="phone-app-head">
+        <div>
+          <div class="phone-kicker">VICE PHONE</div>
+          <h2>Jobs</h2>
+        </div>
+        <button id="phone-close" class="round-x" type="button" aria-label="Close phone">✕</button>
+      </div>
+      <div class="phone-tabs"><span class="active">STORY</span><span>FREE ROAM</span><span>STATS</span></div>
+      <div id="mission-list" class="mission-list"></div>
+      <div class="phone-foot">
+        <div class="phone-stat"><span>CASH</span><b id="phone-cash">$0</b></div>
+        <div class="phone-stat"><span>NEON TAPES</span><b id="phone-tapes">0 / 12</b></div>
+        <div class="phone-stat"><span>JOBS DONE</span><b id="phone-done">0 / 5</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE -->
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="pause-panel glass-strong" role="dialog" aria-label="Paused">
+      <div class="pause-kicker">VICE CITY · PAUSED</div>
+      <h2>Take a breather.</h2>
+      <p class="pause-sub">The neon will still be burning when you get back.</p>
+      <div class="pause-actions">
+        <button id="btn-resume" class="btn btn-primary" type="button"><span>RESUME</span></button>
+        <button id="btn-pause-phone" class="btn btn-ghost" type="button">PHONE</button>
+        <button id="btn-audio2" class="btn btn-ghost" type="button">AUDIO: ON</button>
+      </div>
+      <div class="controls-grid">
+        <div><kbd>W A S D</kbd><span>Move / Drive</span></div>
+        <div><kbd>Mouse</kbd><span>Aim</span></div>
+        <div><kbd>Left Click</kbd><span>Shoot</span></div>
+        <div><kbd>F</kbd><span>Enter / Exit car</span></div>
+        <div><kbd>E</kbd><span>Use / heist</span></div>
+        <div><kbd>Space</kbd><span>Handbrake</span></div>
+        <div><kbd>Shift</kbd><span>Sprint</span></div>
+        <div><kbd>1 2 3</kbd><span>Weapons</span></div>
+        <div><kbd>R</kbd><span>Reload</span></div>
+        <div><kbd>Q</kbd><span>Radio station</span></div>
+        <div><kbd>P / Tab</kbd><span>Phone</span></div>
+        <div><kbd>Esc</kbd><span>Pause</span></div>
+      </div>
+      <button id="btn-restart" class="text-btn" type="button">Restart from last save</button>
+    </div>
+  </div>
+
+  <!-- DEATH / BUSTED -->
+  <div id="end-overlay" class="overlay hidden">
+    <div class="end-wrap">
+      <div class="end-kicker" id="end-kicker">VICE CITY JUSTICE</div>
+      <h2 id="end-title">WASTED</h2>
+      <p id="end-sub">The city always wins.</p>
+      <div class="end-fee" id="end-fee">MEDICAL BILLS <b>−$200</b></div>
+      <button id="btn-respawn" class="btn btn-primary" type="button"><span id="btn-respawn-label">RESPAWN</span></button>
+    </div>
+  </div>
+
+  <!-- STORY COMPLETE -->
+  <div id="finale-overlay" class="overlay hidden">
+    <div class="finale-panel glass-strong">
+      <div class="pause-kicker">STORY COMPLETE</div>
+      <h2>VICE IS <em>YOURS.</em></h2>
+      <p>Five jobs. One city. The Leonida coast answers to you now.</p>
+      <div class="finale-stats">
+        <div><span>CASH</span><b id="finale-cash">$0</b></div>
+        <div><span>TAPES</span><b id="finale-tapes">0/12</b></div>
+        <div><span>JOBS</span><b>5/5</b></div>
+      </div>
+      <button id="btn-finale-continue" class="btn btn-primary" type="button"><span>KEEP ROAMING</span></button>
+    </div>
+  </div>
+
+  <script type="module" src="./js/game.js"></script>
+</body>
+</html>
