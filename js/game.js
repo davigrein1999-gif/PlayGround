@@ -21,6 +21,15 @@ const G = 9.5; // unused gravity placeholder for readability of constants
 const ZERO = { x: 0, y: 0, mag: 0 };
 const carRadius = (car) => car.spec.h * 0.58;
 
+// Optional native haptics (the Android wrapper exposes window.AndroidApp.vibrate).
+// Silently does nothing in a desktop or mobile browser.
+function haptic(ms) {
+  try {
+    const app = window.AndroidApp;
+    if (app && typeof app.vibrate === 'function') app.vibrate(ms | 0);
+  } catch (err) { /* haptics are best-effort */ }
+}
+
 function segCircle(x1, y1, x2, y2, cx, cy, r) {
   const dx = x2 - x1, dy = y2 - y1;
   const l2 = dx * dx + dy * dy;
@@ -128,6 +137,8 @@ export class Game {
   constructor() {
     this.canvas = document.getElementById('game');
     this.ctx = this.canvas.getContext('2d', { alpha: false });
+    // Set by bootGame() when WebGL reports a software rasterizer (llvmpipe/SwiftShader).
+    this.lowfx = document.documentElement.classList.contains('lowfx');
     this.mini = document.getElementById('minimap');
     this.miniCtx = this.mini.getContext('2d');
     this.world = new World();
@@ -160,6 +171,10 @@ export class Game {
     this.bindInput();
     this.bindUI();
     this.resize();
+    // Give the title screen time to paint and accept input before the (possibly
+    // slow, on software rasterizers) poster frame is rendered behind it. If the
+    // player starts before then, the poster is skipped entirely.
+    this.posterAt = performance.now() + 1500;
     this.last = performance.now();
     this.raf = this.raf.bind(this);
     requestAnimationFrame(this.raf);
@@ -600,16 +615,21 @@ export class Game {
   //  FRAME LOOP
   // ======================================================================
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.w = Math.max(320, window.innerWidth);
-    this.h = Math.max(240, window.innerHeight);
+    // Software rasterizers (llvmpipe / SwiftShader / Android emulator) render the
+    // canvas on the CPU, so cap the backing store at 1x there. Real GPUs stay at 2x.
+    const dpr = Math.min(window.devicePixelRatio || 1, this.lowfx ? 1 : 2);
+    const w = Math.max(320, window.innerWidth);
+    const h = Math.max(240, window.innerHeight);
+    if (w === this.w && h === this.h && dpr === this.dpr) return;
+    this.w = w;
+    this.h = h;
     this.dpr = dpr;
     this.canvas.width = Math.round(this.w * dpr);
     this.canvas.height = Math.round(this.h * dpr);
     this.canvas.style.width = this.w + 'px';
     this.canvas.style.height = this.h + 'px';
     this.cam.w = this.w; this.cam.h = this.h;
-    this.posterDirty = true;
+    if (!this.started) this.posterDirty = true;
   }
 
   raf(now) {
@@ -619,7 +639,7 @@ export class Game {
     // stop rendering. Software WebGL (SwiftShader) takes seconds per city frame,
     // which would otherwise starve the title screen's buttons on slower machines.
     if (!this.started) {
-      if (this.posterDirty) {
+      if (this.posterDirty && now >= this.posterAt) {
         this.posterDirty = false;
         try {
           this.poseAttract();
@@ -1090,6 +1110,7 @@ export class Game {
     p.health = Math.max(0, p.health - amount);
     this.hurtFlash = Math.min(1, this.hurtFlash + 0.45);
     this.cam.shake = Math.max(this.cam.shake, 4 + Math.min(9, amount * 0.2));
+    haptic(24);
     this.audio.sfx('hurt');
     this.ui.invalidate();
     if (p.health <= 0) this.triggerEnded('wasted');
@@ -1725,6 +1746,7 @@ export class Game {
     this.cleanupMission();
     this.completed.add(def.id);
     this.cash += def.reward;
+    haptic(45);
     this.audio.sfx('pass');
     this.ui.banner('JOB COMPLETE', def.title, `+$${formatMoney(def.reward)}`);
     this.ui.toast(`${def.title} passed — +$${formatMoney(def.reward)}`, 'gold', '🏆');
@@ -1938,6 +1960,7 @@ export class Game {
     this.silenceAudio();
     if (busted) this.audio.sfx('wanted'); else this.audio.sfx('fail');
     this.ui.showEnd(this.endKind, fee);
+    haptic(90);
     this.ui.invalidate();
   }
 
@@ -2379,13 +2402,13 @@ export class Game {
       for (const L of this.world.lights) {
         if (!vis(L.x, L.y, L.radius * 1.6)) continue;
         const sign = L.kind === 'sign';
-        const R = L.radius * 1.52;
+        const R = L.radius * (this.lowfx ? 1.15 : 1.52);
         ctx.globalAlpha = lampA * (sign ? 0.7 : 0.34);
         ctx.drawImage(this.glowSprite(L.color || '#ffd9a0'), L.x - R, L.y - R, R * 2, R * 2);
       }
     }
     // Big neon washes for the landmarks after dark.
-    if (night > 0.15) {
+    if (night > 0.15 && !this.lowfx) {
       const pulse = 0.55 + 0.45 * Math.sin(t * 2.2);
       const spots = [
         [PLACES.club.x, PLACES.club.y, '#ff3fa4'], [PLACES.casino.x, PLACES.casino.y, '#ff4fd8'],
@@ -2408,7 +2431,8 @@ export class Game {
         for (const sd of [-1, 1]) {
           const lx = v.x + fx * fwd - fy * side * sd, ly = v.y + fy * fwd + fx * side * sd;
           ctx.globalAlpha = headA;
-          const R = 64; ctx.drawImage(this.glowSprite('#fff0c2'), lx - R, ly - R, R * 2, R * 2);
+          const R = this.lowfx ? 40 : 64; ctx.drawImage(this.glowSprite('#fff0c2'), lx - R, ly - R, R * 2, R * 2);
+          if (this.lowfx) continue;
           ctx.globalAlpha = headA * 0.42;
           const R2 = 128; ctx.drawImage(this.glowSprite('#ffe6a8'), lx + fx * 62 - R2, ly + fy * 62 - R2, R2 * 2, R2 * 2);
         }
@@ -2431,12 +2455,20 @@ export class Game {
     const w = this.w, h = this.h, z = this.cam.zoom;
     const warm = Math.max(phase.sunset, phase.dawn * 0.8);
     if (warm > 0.02) {
-      ctx.save(); ctx.globalCompositeOperation = 'soft-light';
-      const gr = ctx.createLinearGradient(0, 0, 0, h);
-      gr.addColorStop(0, `rgba(255, 118, 112, ${warm * 0.85})`);
-      gr.addColorStop(0.5, `rgba(255, 158, 92, ${warm * 0.42})`);
-      gr.addColorStop(1, `rgba(122, 46, 170, ${warm * 0.5})`);
-      ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h); ctx.restore();
+      if (this.lowfx) {
+        // Cheap warm wash for software rasterizers: plain alpha instead of soft-light blending.
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 132, 92, ${warm * 0.13})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      } else {
+        ctx.save(); ctx.globalCompositeOperation = 'soft-light';
+        const gr = ctx.createLinearGradient(0, 0, 0, h);
+        gr.addColorStop(0, `rgba(255, 118, 112, ${warm * 0.85})`);
+        gr.addColorStop(0.5, `rgba(255, 158, 92, ${warm * 0.42})`);
+        gr.addColorStop(1, `rgba(122, 46, 170, ${warm * 0.5})`);
+        ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h); ctx.restore();
+      }
     }
     if (phase.night > 0.02) {
       ctx.save(); ctx.fillStyle = `rgba(16, 8, 56, ${phase.night * 0.1})`; ctx.fillRect(0, 0, w, h); ctx.restore();

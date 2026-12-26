@@ -1,0 +1,28 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.afterglow.vicecity.app-mergeReleaseResources-9:/values-v31/values-v31.xml",
+            "map": [
+                {
+                    "source": "/home/runner/work/PlayGround/PlayGround/android/app/src/main/res/values-v31/themes.xml",
+                    "from": {
+                        "startLines": "4",
+                        "startColumns": "4",
+                        "startOffsets": "124",
+                        "endLines": "8",
+                        "endColumns": "12",
+                        "endOffsets": "435"
+                    },
+                    "to": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endLines": "6",
+                        "endColumns": "12",
+                        "endOffsets": "366"
+                    }
+                }
+            ]
+        }
+    ]
+}

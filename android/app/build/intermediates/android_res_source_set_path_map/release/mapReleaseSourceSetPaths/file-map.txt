@@ -1,0 +1,8 @@
+com.afterglow.vicecity.app-pngs-0 /home/runner/work/PlayGround/PlayGround/android/app/build/generated/res/pngs/release
+com.afterglow.vicecity.app-updated_navigation_xml-1 /home/runner/work/PlayGround/PlayGround/android/app/build/generated/updated_navigation_xml/release
+com.afterglow.vicecity.app-packageReleaseResources-2 /home/runner/work/PlayGround/PlayGround/android/app/build/intermediates/incremental/release/packageReleaseResources/merged.dir
+com.afterglow.vicecity.app-packageReleaseResources-3 /home/runner/work/PlayGround/PlayGround/android/app/build/intermediates/incremental/release/packageReleaseResources/stripped.dir
+com.afterglow.vicecity.app-release-4 /home/runner/work/PlayGround/PlayGround/android/app/build/intermediates/merged_res/release/mergeReleaseResources
+com.afterglow.vicecity.app-main-5 /home/runner/work/PlayGround/PlayGround/android/app/src/main/res
+com.afterglow.vicecity.app-release-6 /home/runner/work/PlayGround/PlayGround/android/app/src/release/res
+gradleHome-0 /home/runner/.gradle

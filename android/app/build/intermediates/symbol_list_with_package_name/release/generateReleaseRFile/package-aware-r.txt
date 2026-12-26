@@ -1,0 +1,14 @@
+com.afterglow.vicecity
+color bg
+color cyan
+color gold
+color pink
+drawable ic_launcher_background
+drawable ic_launcher_foreground
+drawable ic_splash
+drawable launch_background
+mipmap ic_launcher
+mipmap ic_launcher_round
+string app_name
+style Theme_Afterglow
+style Theme_Afterglow_Base
