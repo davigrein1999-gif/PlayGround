@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0618">
+  <meta name="description" content="Vice Run — a 10-minute neon open-world heist starring Lucia and Jason, playable right in your browser.">
+  <title>Vice Run — Lucia &amp; Jason's Ten-Minute Neon Heist</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ff9ed1'/%3E%3Cstop offset='1' stop-color='%23ff2e88'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%230a0618'/%3E%3Cpath d='M10 18h9l6 24 6-24h9L30 50h-10z' fill='url(%23g)'/%3E%3Ccircle cx='46' cy='42' r='8' fill='%233ff5ff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body data-state="boot">
+  <canvas id="game-canvas" aria-label="Vice Run game view"></canvas>
+  <div class="fx-vignette" aria-hidden="true"></div>
+  <div class="fx-scanlines" aria-hidden="true"></div>
+
+  <!-- ============================== HUD ============================== -->
+  <div id="hud">
+    <section class="hud-tl">
+      <div class="glass chapter-card">
+        <div class="chapter-num" id="chapter-num">01</div>
+        <div class="chapter-meta">
+          <div class="chapter-name" id="chapter-name">WAKE-UP CALL</div>
+          <div class="chapter-place" id="chapter-place">MARINA</div>
+        </div>
+      </div>
+      <div class="glass objective-card">
+        <div class="objective-head">
+          <span class="objective-dot" aria-hidden="true"></span>
+          <span class="objective-label">OBJECTIVE</span>
+          <span class="objective-dist hidden" id="objective-dist">0m</span>
+        </div>
+        <div class="objective-text" id="objective-text"></div>
+        <div class="objective-sub" id="objective-sub"></div>
+        <div class="obj-progress hidden" id="obj-progress">
+          <div class="obj-progress-label" id="obj-progress-label">DRILLING THE VAULT</div>
+          <div class="bar"><div class="bar-fill progress-fill" id="obj-progress-fill"></div></div>
+        </div>
+        <div class="boss-bar hidden" id="boss-bar">
+          <div class="boss-name" id="boss-name">VASQUEZ</div>
+          <div class="bar boss"><div class="bar-fill boss-fill" id="boss-fill"></div></div>
+        </div>
+      </div>
+      <div class="glass char-card" id="hud-character">
+        <div class="char-avatar" id="char-avatar">L</div>
+        <div class="char-meta">
+          <div class="char-line"><span class="char-name" id="char-name">LUCIA</span><span class="char-role" id="char-role">THE WHEELWOMAN</span></div>
+          <div class="char-perk" id="char-perk">+10% top speed · sharper grip · +15% on-foot pace</div>
+        </div>
+        <div class="char-switch-hint"><kbd>Q</kbd><span>SWAP</span></div>
+      </div>
+    </section>
+
+    <section class="hud-tr">
+      <div class="top-strip">
+        <div class="glass timer-wrap" id="timer-wrap">
+          <div class="timer" id="timer">10:00</div>
+          <div class="timer-sub" id="timer-sub">TIME LEFT</div>
+        </div>
+        <div class="glass status-card">
+          <div class="money" id="money">$250</div>
+          <div class="stars" id="stars" aria-label="Wanted level"></div>
+          <div class="heat-status" id="heat-status">LAYING LOW</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="radar-wrap" aria-label="Minimap">
+      <canvas id="minimap" width="200" height="200"></canvas>
+    </div>
+
+    <section class="hud-vitals">
+      <div class="glass vitals-card">
+        <div class="vital-row">
+          <span class="vital-icon hp" aria-hidden="true">&#9829;</span>
+          <div class="bar hp"><div class="bar-fill health-fill" id="health-fill"></div></div>
+          <span class="vital-num" id="health-num">100</span>
+        </div>
+        <div class="vital-row car-row hidden" id="car-row">
+          <span class="vital-icon car" aria-hidden="true">&#9889;</span>
+          <div class="bar car"><div class="bar-fill car-fill" id="car-fill"></div></div>
+          <span class="vital-name" id="car-name">STINGER GT</span>
+        </div>
+      </div>
+      <div class="glass speedo" id="speedo">
+        <div class="speedo-main"><span id="speedo-num">00</span><span id="speedo-unit">MPH</span></div>
+        <div class="speedo-vehicle" id="speedo-vehicle">STINGER GT</div>
+      </div>
+    </section>
+
+    <section class="glass hud-help" aria-hidden="true">
+      <div class="help-grid">
+        <div class="help-row"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><em>Drive / move</em></div>
+        <div class="help-row"><span class="keys"><kbd>Space</kbd></span><em>Handbrake</em></div>
+        <div class="help-row"><span class="keys"><kbd>F</kbd></span><em>Hold to fire</em></div>
+        <div class="help-row"><span class="keys"><kbd>E</kbd></span><em>Interact / exit</em></div>
+        <div class="help-row"><span class="keys"><kbd>Q</kbd></span><em>Swap Lucia / Jason</em></div>
+        <div class="help-row"><span class="keys"><kbd>Shift</kbd></span><em>Sprint on foot</em></div>
+        <div class="help-row"><span class="keys"><kbd>P</kbd><kbd>M</kbd></span><em>Pause / mute</em></div>
+      </div>
+    </section>
+
+    <div id="interact-prompt" class="interact-prompt">
+      <kbd id="prompt-key">E</kbd>
+      <span id="prompt-text">Interact</span>
+    </div>
+
+    <div id="target-pointer" class="target-pointer" aria-hidden="true">
+      <div class="tp-arrow"><span class="tp-chev"></span></div>
+      <div class="tp-dist" id="target-distance">0m</div>
+    </div>
+  </div>
+
+  <!-- ======================== SYSTEM BUTTONS ======================== -->
+  <div class="sys-bar">
+    <button type="button" id="pause-btn" class="sys-btn" aria-label="Pause game" title="Pause (P)">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>
+    </button>
+    <button type="button" id="mute-btn" class="sys-btn" aria-label="Mute sound" aria-pressed="false" title="Mute (M)">
+      <span class="mute-icon" aria-hidden="true">&#9834;</span>
+      <span class="mute-label sr-only">SOUND ON</span>
+    </button>
+  </div>
+
+  <!-- ============================ COMMS ============================= -->
+  <div id="comms" class="comms" role="status" aria-live="polite">
+    <div class="comms-avatar" id="comms-avatar">R</div>
+    <div class="comms-body">
+      <div class="comms-speaker" id="comms-speaker">ROSA</div>
+      <div class="comms-text" id="comms-text"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <div id="banner" class="banner" aria-live="polite">
+    <div class="banner-kicker" id="banner-kicker"></div>
+    <div class="banner-title" id="banner-title"></div>
+    <div class="banner-sub" id="banner-sub"></div>
+  </div>
+
+  <!-- ========================= TOUCH CONTROLS ======================== -->
+  <div id="touch-controls" aria-hidden="true">
+    <div class="joystick" id="joystick" aria-label="Movement joystick">
+      <div class="joystick-ring"></div>
+      <div class="stick" id="stick"></div>
+    </div>
+    <button type="button" class="touch-btn touch-switch" id="touch-switch" aria-label="Swap character">
+      <span class="tbtn-glyph">&#8646;</span><span class="tbtn-label">SWAP</span>
+    </button>
+    <div class="touch-actions">
+      <button type="button" class="touch-btn touch-brake" id="touch-brake" data-action="brake" aria-label="Handbrake">
+        <span class="tbtn-glyph">&#9646;&#9646;</span><span class="tbtn-label">BRAKE</span>
+      </button>
+      <button type="button" class="touch-btn touch-sprint" id="touch-sprint" data-action="sprint" aria-label="Sprint">
+        <span class="tbtn-glyph">&raquo;</span><span class="tbtn-label">RUN</span>
+      </button>
+      <button type="button" class="touch-btn touch-fire" id="touch-fire" data-action="fire" aria-label="Fire">
+        <span class="tbtn-glyph">&#10033;</span><span class="tbtn-label">FIRE</span>
+      </button>
+      <button type="button" class="touch-btn touch-use" id="touch-interact" data-action="interact" aria-label="Interact">
+        <span id="touch-interact-label">USE</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================ SCREENS ============================ -->
+  <div id="start-screen" class="screen active" aria-hidden="false">
+    <div class="start-panel">
+      <div class="logo-kicker">Original open-world browser game</div>
+      <h1 class="logo" aria-label="Vice Run">
+        <span class="logo-vice">VICE</span>
+        <span class="logo-run">RUN</span>
+        <span class="logo-year" aria-hidden="true">'86</span>
+      </h1>
+      <div class="logo-sub">A TEN-MINUTE NEON HEIST</div>
+      <p class="start-tagline">Lucia has the wheel. Jason has the trigger. Rosa has a briefcase, Dex has a plan, and El Rey has a vault. Swap between both leads on the fly, steal the Gauntlet, shake five stars of heat, and reach the seaplane before the clock runs out on Vice City.</p>
+
+      <div class="char-select" id="char-select" role="group" aria-label="Choose your starting lead">
+        <div class="char-select-head"><span>PICK YOUR LEAD</span><em>SWAP ANYTIME WITH <kbd>Q</kbd></em></div>
+        <div class="char-options">
+          <button type="button" class="char-option selected" id="char-option-lucia" aria-pressed="true">
+            <span class="char-avatar">L</span>
+            <span class="char-option-body">
+              <span class="char-option-name">LUCIA</span>
+              <span class="char-option-role">THE WHEELWOMAN</span>
+              <span class="char-tag">Streetsmart, sharp, never lifts off the gas.</span>
+              <span class="char-perk">+10% top speed · sharper grip · +15% on-foot pace</span>
+            </span>
+          </button>
+          <button type="button" class="char-option" id="char-option-jason" aria-pressed="false">
+            <span class="char-avatar">J</span>
+            <span class="char-option-body">
+              <span class="char-option-name">JASON</span>
+              <span class="char-option-role">THE TRIGGER</span>
+              <span class="char-tag">Steady hands, heavy foot, loyal to the end.</span>
+              <span class="char-perk">+25% damage · faster fire rate · tougher rides</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="chapter-strip" aria-label="Six chapters">
+        <div class="chapter-pill"><b>01</b><span>Wake-Up Call</span></div>
+        <div class="chapter-pill"><b>02</b><span>Neon Drop</span></div>
+        <div class="chapter-pill"><b>03</b><span>Ride or Die</span></div>
+        <div class="chapter-pill"><b>04</b><span>Pier Pressure</span></div>
+        <div class="chapter-pill"><b>05</b><span>The Big Score</span></div>
+        <div class="chapter-pill"><b>06</b><span>Last Departure</span></div>
+      </div>
+
+      <div class="start-actions">
+        <button type="button" id="btn-start" class="btn btn-primary btn-xl">START THE HEIST <span class="btn-arrow" aria-hidden="true">&#9654;</span></button>
+        <div id="best-time" class="best-time hidden"></div>
+      </div>
+
+      <div class="start-controls" aria-label="Keyboard controls">
+        <div class="ctrl"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><em>Drive / move</em></div>
+        <div class="ctrl"><span class="keys"><kbd>Space</kbd></span><em>Handbrake</em></div>
+        <div class="ctrl"><span class="keys"><kbd>F</kbd></span><em>Hold to fire</em></div>
+        <div class="ctrl"><span class="keys"><kbd>E</kbd></span><em>Interact / exit car</em></div>
+        <div class="ctrl"><span class="keys"><kbd>Q</kbd></span><em>Swap Lucia / Jason</em></div>
+        <div class="ctrl"><span class="keys"><kbd>Shift</kbd></span><em>Sprint on foot</em></div>
+        <div class="ctrl"><span class="keys"><kbd>P</kbd><kbd>M</kbd></span><em>Pause / mute</em></div>
+      </div>
+      <div class="touch-hint">TOUCH: JOYSTICK LEFT &#183; ACTIONS RIGHT &#183; SWAP TO SWITCH LEADS</div>
+
+      <div class="start-sound">AUDIO: <span id="menu-sound-label">SOUND ON</span> &#183; HEADPHONES RECOMMENDED</div>
+      <div class="fineprint">Fan-made original game inspired by neon-soaked crime sagas. Every road, car, character model, sound and skyline is generated in your browser &mdash; no external assets.</div>
+    </div>
+  </div>
+
+  <div id="pause-screen" class="screen screen-overlay" aria-hidden="true">
+    <div class="glass modal">
+      <div class="modal-kicker">GAME PAUSED</div>
+      <h2 class="modal-title">TAKE FIVE</h2>
+      <p class="modal-text">The clock is frozen. Vice City will wait &mdash; briefly.</p>
+      <div class="modal-actions">
+        <button type="button" id="btn-resume" class="btn btn-primary">RESUME</button>
+        <button type="button" id="btn-retry" class="btn">RESTART CHAPTER</button>
+        <button type="button" id="btn-restart" class="btn">RESTART RUN</button>
+        <button type="button" id="btn-pause-mute" class="btn btn-quiet" aria-pressed="false"><span class="mute-label">SOUND ON</span></button>
+      </div>
+      <div class="modal-hint"><kbd>P</kbd> / <kbd>Esc</kbd> to resume</div>
+    </div>
+  </div>
+
+  <div id="fail-screen" class="screen screen-overlay" aria-hidden="true">
+    <div class="glass modal">
+      <div class="modal-kicker danger">MISSION FAILED</div>
+      <h2 class="modal-title" id="fail-title">TIME'S UP</h2>
+      <p class="modal-text" id="fail-reason"></p>
+      <div class="fail-time" id="fail-time">TIME LEFT 0:00</div>
+      <div class="modal-actions">
+        <button type="button" id="btn-fail-retry" class="btn btn-primary">RETRY CHAPTER</button>
+        <button type="button" id="btn-fail-restart" class="btn">RESTART RUN</button>
+      </div>
+      <div class="modal-hint">A failed chapter restarts from the top of the job &mdash; your clock keeps running.</div>
+    </div>
+  </div>
+
+  <div id="complete-screen" class="screen screen-overlay" aria-hidden="true">
+    <div class="glass modal modal-wide">
+      <div class="modal-kicker success">HEIST COMPLETE</div>
+      <h2 class="modal-title">VICE CITY IS YOURS</h2>
+      <p class="modal-text">Six jobs. One night. Lucia and Jason are climbing over the Atlantic with El Rey's money in the hold.</p>
+      <div class="stats-grid">
+        <div class="stat"><span>RUN TIME</span><b id="stat-time">0:00</b></div>
+        <div class="stat"><span>TIME LEFT</span><b id="stat-left">0:00</b></div>
+        <div class="stat"><span>TAKE</span><b id="stat-score">$0</b></div>
+        <div class="stat"><span>TAKEDOWNS</span><b id="stat-kills">0</b></div>
+        <div class="stat"><span>WRECKS</span><b id="stat-wrecks">0</b></div>
+        <div class="stat stat-rank"><span>RANK</span><b id="stat-rank">S</b></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-roam" class="btn btn-primary">FREE ROAM VICE CITY</button>
+        <button type="button" id="btn-again" class="btn">RUN IT BACK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="boot-error" class="boot-error hidden" role="alert"></div>
+
+  <script type="module" src="./js/game.js"></script>
+</body>
+</html>
